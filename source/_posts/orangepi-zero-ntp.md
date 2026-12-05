@@ -69,30 +69,18 @@ sudo sh -c "echo 'param_pps_pin=PA3' >> /boot/armbianEnv.txt"
 /plugin/;
 
 / {
-        compatible = "allwinner,sun50i-h616";
+    compatible = "allwinner,sun50i-h616";
 
-        fragment@0 {
-                target = <&pio>;
-                __overlay__ {
-                                pps_pins: pps_pins {
-                                        pins = "PC11";
-                                        function = "pps";
-                                };
-                };
+    fragment@0 {
+        target-path = "/";
+        __overlay__ {
+            pps@0 {
+                compatible = "pps-gpio";
+                gpios = <&pio 2 11 0>;  /* PC11, active high */
+                status = "okay";
+            };
         };
-
-        fragment@1 {
-                target-path = "/";
-                __overlay__ {
-                        pps@0 {
-                                compatible = "pps-gpio";
-                                pinctrl-names = "default";
-                                pinctrl-0 = <&pps_pins>;
-                                gpios = <&pio 2 11 0>;  /* PC11 */
-                                status = "okay";
-                        };
-                };
-        };
+    };
 };
 
 ```
@@ -104,7 +92,7 @@ sudo sh -c "echo 'param_pps_pin=PA3' >> /boot/armbianEnv.txt"
 /plugin/;
 
 / {
-        compatible = "xunlong,orangepi-zero", "allwinner,sun8i-h2-plus";
+        compatible = "xunlong,orangepi-zero", "allwinner,sun8i-h2-plus", "allwinner,sun50i-h616";
 
         fragment@0 {
                 target-path = "/aliases";

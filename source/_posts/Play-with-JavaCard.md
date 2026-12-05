@@ -1,7 +1,7 @@
 ---
 title: JavaCard 上手
 date: 2026/3/1 12:00:00
-updated: 2026/5/1 12:00:00
+updated: 2026/12/1 12:00:00
 toc: true
 categories:
 - 折腾那些事
@@ -74,7 +74,8 @@ java -jar AlgTestJClient.jar
 从[FIDO2Applet](https://github.com/BryanJacobs/FIDO2Applet)下载工程ZIP包，在从Releases下载Applet(FIDO2.cap)  
 解压工程ZIP包备用，后面要用到工程里的脚本  
 
-**注意：当前（2026/3/1）GPP必须使用v20.08.12，在这之后的版本处理TLV有问题会导致后面注入证书的操作报错。**  
+~~注意：当前（2026/3/1）GPP必须使用v20.08.12，在这之后的版本处理TLV有问题会导致后面注入证书的操作报错。~~  
+已修复，直接使用 `v26.06.04` 版本即可  
 
 安装Applet  
 {% codeblock lang:powershell %}
@@ -154,48 +155,23 @@ git submodule init
 git submodule update
 {% endcodeblock %}
 
-修改 `IsoApplet.java` 允许导入私钥  
-{% codeblock IsoApplet.java lang:java %}
-public static final boolean DEF_PRIVATE_KEY_IMPORT_ALLOWED = true;
-{% endcodeblock %}
-
-如果你的卡不支持RSA4096，则需要注释掉 `IsoApplet.java` 中测试RSA4096的部分  
-{% codeblock IsoApplet.java lang:java %}
-        // API features: probe card support for 4096 bit RSA keys
-		api_features &= ~API_FEATURE_RSA_4096;
-		/*
-        try {
-            RSAPrivateCrtKey testKey = (RSAPrivateCrtKey)KeyBuilder.buildKey(KeyBuilder.TYPE_RSA_CRT_PRIVATE, KeyBuilder.LENGTH_RSA_4096, false);
-            api_features |= API_FEATURE_RSA_4096;
-        } catch (CryptoException e) {
-            if(e.getReason() == CryptoException.NO_SUCH_ALGORITHM) {
-                api_features &= ~API_FEATURE_RSA_4096;
-            } else {
-                throw e;
-            }
-        }
-		*/
-{% endcodeblock %}
-
-注意：当前（2026/4/1），IsoApplet导入RSA4096密钥会出错，我分别向OpenSC和IsoApplet提交了pr，但是IsoApplet的作者似乎有重构的打算所以并没有直接采用，目前还在等待修复  
-[Fix RSA4096 import](https://github.com/philipWendland/IsoApplet/pull/46)  
-[Fix IsoApplet hard coded algorithm_ref](https://github.com/OpenSC/OpenSC/pull/3632)  
-如果需要使用RSA4096密钥，要么卡上生成，要么按照pr手动修改代码。  
+~~注意：当前（2026/4/1），IsoApplet导入RSA4096密钥会出错，我分别向OpenSC和IsoApplet提交了pr，但是IsoApplet的作者似乎有重构的打算所以并没有直接采用，目前还在等待修复~~  
+[~~Fix RSA4096 import~~](https://github.com/philipWendland/IsoApplet/pull/46)  
+[~~Fix IsoApplet hard coded algorithm_ref~~](https://github.com/OpenSC/OpenSC/pull/3632)  
+~~如果需要使用RSA4096密钥，要么卡上生成，要么按照pr手动修改代码。~~
+已修复，现在可以直接用了    
 
 
 我们启一个Docker防止配置的环境与主机的冲突：  
 {% codeblock lang:bash %}
-sudo docker run -it -v ./IsoApplet:/workdir --name jc_build ubuntu:22.04
+sudo docker run -it -v ./IsoApplet:/workdir --name jc_build ubuntu:24.04
 sudo apt update
-sudo apt install openjdk-8-jdk ant
-sudo update-java-alternatives -s java-1.8.0-openjdk-amd64
+sudo apt install openjdk-17-jdk-headless ant
 cd /workdir
 ant
 {% endcodeblock %}
 
 编译后得到 `IsoApplet.cap`  
-当然，你也可以[直接使用我编译好的cap](/attachments/Play-with-JavaCard/IsoApplet.7z)  
-或使用这个分支：[JCOP 4 ECDSA support](https://github.com/suut/IsoApplet/tree/off_card_hashing_ecdsa_for_jcop_4)  
 
 安装Applet   
 {% codeblock lang:powershell %}
@@ -203,6 +179,7 @@ java -jar gp.jar --install IsoApplet.cap  `
     --key-enc new-key  `
     --key-mac new-key  `
     --key-dek new-key  `
+    --params 800102
 {% endcodeblock %}
 
 初始化  
